@@ -206,7 +206,7 @@ footer small{font-family:var(--f-footer);color:var(--mute);font-size:var(--fs-fo
 
 <header class="hero" id="home">
   <!-- Hero photo: put your image at assets/hero.jpg -->
-  <div class="bg" id="heroBg"><picture><source media="(max-width:700px)" srcset="assets/hero-mobile.jpg"><img src="assets/hero.jpg" alt="" onerror="picFallback(this)"></picture></div>
+  <div class="bg" id="heroBg"><picture><source media="(max-width:700px)" srcset="assets/hero-mobile.jpg"><img src="assets/hero.jpg" alt="" fetchpriority="high" onerror="picFallback(this)"></picture></div>
   <div>
     <h1 id="name" aria-label="Ali Mehryar"></h1>
     <p id="role"><span>DIRECTOR <i class="amp">&amp;</i> EDITOR</span></p>
@@ -220,13 +220,13 @@ footer small{font-family:var(--f-footer);color:var(--mute);font-size:var(--fs-fo
     <p>Experienced Director and Video Editor with a strong background in producing advertising, social media, and artistic content. Proven track record as Team Lead for Editing and Content on major platforms. Proficient in Adobe Premiere, After Effects, DaVinci Resolve, Photoshop and Illustrator. Skilled in directing, video editing, concept development, scriptwriting, color grading, motion graphics, photography, videography and project management.</p>
   </div>
   <!-- Photo: assets/about.jpg -->
-  <div class="frame"><div><img src="assets/about.jpg" alt="Ali Mehryar on set" onerror="this.remove()"></div></div>
+  <div class="frame"><div><img loading="lazy" decoding="async" src="assets/about.jpg" alt="Ali Mehryar on set" onerror="this.remove()"></div></div>
 </div></section>
 
 
 <!-- Full-screen photo: put your image at assets/works.jpg -->
 <section class="cover" id="work-cover" data-for="work">
-  <div class="bg"><picture><source media="(max-width:700px)" srcset="assets/works-mobile.jpg"><img src="assets/works.jpg" alt="" onerror="picFallback(this)"></picture></div>
+  <div class="bg"><picture><source media="(max-width:700px)" srcset="assets/works-mobile.jpg"><img loading="lazy" decoding="async" src="assets/works.jpg" alt="" onerror="picFallback(this)"></picture></div>
   <p class="big">Works</p>
 </section>
 
@@ -240,7 +240,7 @@ footer small{font-family:var(--f-footer);color:var(--mute);font-size:var(--fs-fo
 
 <!-- Full-screen photo: put your image at assets/services.jpg -->
 <section class="cover" id="services-cover" data-for="services">
-  <div class="bg"><picture><source media="(max-width:700px)" srcset="assets/services-mobile.jpg"><img src="assets/services.jpg" alt="" onerror="picFallback(this)"></picture></div>
+  <div class="bg"><picture><source media="(max-width:700px)" srcset="assets/services-mobile.jpg"><img loading="lazy" decoding="async" src="assets/services.jpg" alt="" onerror="picFallback(this)"></picture></div>
   <p class="big">Services</p>
 </section>
 
@@ -367,13 +367,20 @@ previews.forEach(v=>vio.observe(v));
 
 /* full player (sound + controls) */
 const vm=document.getElementById("vm"),vbox=document.getElementById("vbox");
+/* shows whether the file is missing or the browser cannot play it */
+function videoError(v){
+  const src=v.getAttribute("src"),p=document.createElement("p");
+  p.style.cssText="color:#f1f0ec;font:14px sans-serif;padding:24px;text-align:center";
+  p.textContent="Video could not be played.";v.replaceWith(p);
+  fetch(src,{method:"HEAD"}).then(r=>{p.textContent=r.ok?"Video format not supported: "+src:"Video file not found ("+r.status+"): "+src}).catch(()=>{});
+}
 function closeVM(){vm.classList.remove("on","pt");vbox.innerHTML="";previews.forEach(v=>{if(v.dataset.vis==="1"&&!still&&v.dataset.still!=="1")v.play().catch(()=>{})})}
 document.querySelectorAll(".card[data-n]").forEach(c=>c.addEventListener("click",e=>{
   e.preventDefault();const it=ITEMS[+c.dataset.n];
   previews.forEach(v=>v.pause());
   vbox.innerHTML=it.type==="yt"?`<iframe src="https://www.youtube-nocookie.com/embed/${it.id}?autoplay=1&rel=0" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay;fullscreen;picture-in-picture" allowfullscreen title="${it.title}"></iframe>`
    :it.type==="vimeo"?`<iframe src="${vsrc(it.id)}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay;fullscreen" allowfullscreen title="${it.title}"></iframe>`
-   :`<video src="${it.src}" controls autoplay playsinline preload="metadata" onerror="this.outerHTML='<p style=&quot;color:#f1f0ec;font:14px sans-serif;padding:24px;text-align:center&quot;>Video file not found.</p>'"></video>`;
+   :`<video src="${it.src}" controls autoplay playsinline preload="metadata" onerror="videoError(this)"></video>`;
   vm.classList.toggle("pt",it.grp==="portrait");vm.classList.add("on")}));
 vm.querySelector(".x").onclick=closeVM;vm.onclick=e=>{if(e.target===vm)closeVM()};
 addEventListener("keydown",e=>{if(e.key==="Escape"&&vm.classList.contains("on"))closeVM()});
